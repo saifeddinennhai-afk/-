@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <meta name="description" content="NOVA، مساعدك الذكي للكتابة والترجمة والتلخيص.">
+    <title>NOVA — مساعدك الذكي</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: #0b1020;
+        color: #eef2ff;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --panel: #151d31;
+        --border: #29344d;
+        --muted: #9aa8c2;
+        --accent: #8b7bff;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+      button, input, textarea { font: inherit; }
+      button { cursor: pointer; }
+      .shell { width: min(760px, 100%); margin: 0 auto; padding: 26px 18px 36px; }
+      header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .logo {
+        display: grid; width: 44px; height: 44px; place-items: center; border-radius: 15px;
+        background: linear-gradient(140deg, #998cff, #5d50d9); font-size: 23px; font-weight: 800;
+      }
+      h1 { margin: 0; font-size: 21px; }
+      .subtitle { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+      .quiet, .mode, .send, .primary {
+        border: 1px solid var(--border); border-radius: 12px; color: inherit; background: var(--panel);
+      }
+      .quiet { padding: 9px 12px; font-size: 13px; }
+      .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+      .mode { min-height: 46px; padding: 8px 4px; color: #c0c9db; }
+      .mode[aria-pressed="true"] { border-color: var(--accent); background: #242248; color: #fff; }
+      .chat {
+        display: flex; min-height: 46vh; max-height: 58vh; flex-direction: column; gap: 12px;
+        overflow-y: auto; padding: 17px; border: 1px solid var(--border); border-radius: 18px;
+        background: #10172a;
+      }
+      .welcome { margin: auto; max-width: 430px; text-align: center; color: var(--muted); line-height: 1.8; }
+      .welcome strong { display: block; margin-bottom: 6px; color: #f1f3ff; font-size: 19px; }
+      .message { max-width: 88%; padding: 11px 14px; border-radius: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .message.user { align-self: flex-start; background: #29264b; }
+      .message.assistant { align-self: flex-end; background: #1d2b40; }
+      .composer { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--panel); }
+      textarea {
+        display: block; width: 100%; min-height: 94px; resize: vertical; border: 0; outline: 0;
+        color: #fff; background: transparent; line-height: 1.7;
+      }
+      textarea::placeholder, input::placeholder { color: #8390a9; }
+      .composer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+      .hint { color: var(--muted); font-size: 12px; }
+      .send, .primary { padding: 10px 18px; border-color: transparent; background: var(--accent); color: #fff; font-weight: 700; }
+      button:disabled { cursor: wait; opacity: .6; }
+      .status { min-height: 24px; margin: 8px 4px 0; color: #ffb4b4; font-size: 13px; }
+      footer { margin-top: 22px; color: var(--muted); font-size: 12px; text-align: center; }
+      .overlay {
+        position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 18px;
+        background: rgb(5 8 18 / 88%);
+      }
+      .dialog { width: min(440px, 100%); padding: 23px; border: 1px solid var(--border); border-radius: 20px; background: var(--panel); }
+      .dialog h2 { margin: 0 0 8px; font-size: 20px; }
+      .dialog p { color: var(--muted); line-height: 1.7; font-size: 14px; }
+      .dialog input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 11px; outline: none; color: #fff; background: #0e1525; direction: ltr; }
+      .dialog input:focus, textarea:focus { border-color: var(--accent); }
+      .dialog-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
+      .dialog a { color: #b7adff; font-size: 13px; }
+      [hidden] { display: none !important; }
+      @media (max-width: 440px) {
+        .shell { padding: 19px 13px 28px; }
+        .chat { min-height: 48vh; padding: 12px; }
+        .mode { font-size: 13px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <div class="brand">
+          <div class="logo" aria-hidden="true">N</div>
+          <div>
+            <h1>NOVA</h1>
+            <p class="subtitle">مساعدك الذكي</p>
+          </div>
+        </div>
+        <button class="quiet" id="new-chat" type="button">محادثة جديدة</button>
+      </header>
+
+      <nav class="modes" aria-label="اختار الخدمة">
+        <button class="mode" type="button" data-mode="chat" aria-pressed="true">محادثة</button>
+        <button class="mode" type="button" data-mode="write" aria-pressed="false">كتابة</button>
+        <button class="mode" type="button" data-mode="translate" aria-pressed="false">ترجمة</button>
+        <button class="mode" type="button" data-mode="summarize" aria-pressed="false">تلخيص</button>
+      </nav>
+
+      <section class="chat" id="chat" aria-live="polite" aria-label="المحادثة">
+        <div class="welcome" id="welcome">
+          <strong>أهلاً بيك في NOVA</strong>
+          اسألني، أو اختار خدمة واكتب شنو تحتاج.
+        </div>
+      </section>
+
+      <form class="composer" id="composer">
+        <textarea id="prompt" placeholder="اكتب رسالتك هنا..." aria-label="رسالتك" required></textarea>
+        <div class="composer-bottom">
+          <span class="hint">Enter للإرسال · Shift+Enter لسطر جديد</span>
+          <button class="send" id="send" type="submit">إرسال</button>
+        </div>
+      </form>
+      <p class="status" id="status" role="status"></p>
+      <footer>مفتاح Gemini يبقى في الذاكرة فقط ويُمسح عند إغلاق الصفحة.</footer>
+    </main>
+
+    <div class="overlay" id="key-overlay" role="dialog" aria-modal="true" aria-labelledby="key-title">
+      <form class="dialog" id="key-form">
+        <h2 id="key-title">فعّل NOVA</h2>
+        <p>أدخل Gemini API key باش تبدأ. المفتاح ما يتخزّنش وما يتبعت كان لواجهة Gemini مباشرة.</p>
+        <input id="api-key" type="password" autocomplete="off" placeholder="Gemini API key" aria-label="Gemini API key" required>
+        <div class="dialog-actions">
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">جيب مفتاحك من Google AI Studio</a>
+          <button class="primary" type="submit">ابدأ</button>
+        </div>
+        <p class="status" id="key-status" role="status"></p>
+      </form>
+    </div>
+
+    <script>
+      const apiEndpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+      const modeInstructions = {
+        chat: "جاوب على المستخدم بوضوح وبنفس لغة رسالته.",
+        write: "عاون المستخدم في الكتابة أو تحسين النص حسب طلبه. أخرج النص المطلوب مباشرة.",
+        translate: "ترجم النص إلى اللغة اللي يحددها المستخدم، وإذا ما حددش لغة اسأله على اللغة المطلوبة.",
+        summarize: "لخّص المحتوى اللي يقدمه المستخدم مع الحفاظ على أهم الأفكار."
+      };
+      const conversation = [];
+      let apiKey = "";
+      let selectedMode = "chat";
+
+      const chat = document.querySelector("#chat");
+      const welcome = document.querySelector("#welcome");
+      const promptInput = document.querySelector("#prompt");
+      const sendButton = document.querySelector("#send");
+      const status = document.querySelector("#status");
+      const keyOverlay = document.querySelector("#key-overlay");
+      const keyInput = document.querySelector("#api-key");
+
+      document.querySelectorAll(".mode").forEach((button) => {
+        button.addEventListener("click", () => {
+          selectedMode = button.dataset.mode;
+          document.querySelectorAll(".mode").forEach((modeButton) => {
+            modeButton.setAttribute("aria-pressed", String(modeButton === button));
+          });
+        });
+      });
+
+      document.querySelector("#key-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        apiKey = keyInput.value.trim();
+        if (!apiKey) return;
+        keyInput.value = "";
+        keyOverlay.hidden = true;
+        promptInput.focus();
+      });
+
+      document.querySelector("#new-chat").addEventListener("click", () => {
+        conversation.length = 0;
+        chat.replaceChildren(welcome);
+        welcome.hidden = false;
+        status.textContent = "";
+        promptInput.focus();
+      });
+
+      promptInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          document.querySelector("#composer").requestSubmit();
+        }
+      });
+
+      function addMessage(role, text) {
+        welcome.hidden = true;
+        const message = document.createElement("div");
+        message.className = `message ${role}`;
+        message.textContent = text;
+        chat.append(message);
+        chat.scrollTop = chat.scrollHeight;
+        return message;
+      }
+
+      document.querySelector("#composer").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const text = promptInput.value.trim();
+        if (!text || !apiKey || sendButton.disabled) return;
+
+        promptInput.value = "";
+        status.textContent = "";
+        addMessage("user", text);
+        const answer = addMessage("assistant", "جاري التحضير...");
+        sendButton.disabled = true;
+        promptInput.disabled = true;
+
+        const contents = conversation.concat([{ role: "user", parts: [{ text }] }]);
+        const systemInstruction = {
+          parts: [{ text: `أنت NOVA، مساعد ذكي. ${modeInstructions[selectedMode]}` }]
+        };
+
+        try {
+          const response = await fetch(apiEndpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({ systemInstruction, contents })
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            const detail = result.error?.message || `تعذر الاتصال بخدمة Gemini (${response.status}).`;
+            throw new Error(detail);
+          }
+          const reply = result.candidates?.[0]?.content?.parts
+            ?.map((part) => part.text || "")
+            .join("")
+            .trim();
+          if (!reply) throw new Error("ما وصلناش ردّ صالح من Gemini. جرّب مرة أخرى.");
+          answer.textContent = reply;
+          conversation.push(
+            { role: "user", parts: [{ text }] },
+            { role: "model", parts: [{ text: reply }] }
+          );
+        } catch (error) {
+          answer.remove();
+          status.textContent = error instanceof Error ? error.message : "صار خطأ غير متوقع.";
+        } finally {
+          sendButton.disabled = false;
+          promptInput.disabled = false;
+          promptInput.focus();
+        }
+      });
+    </script>
+  </body>
+</html>
