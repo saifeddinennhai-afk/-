@@ -1,8 +1,8 @@
 # NOVA
 
 NOVA is a small Arabic-first AI assistant with chat, writing, translation, and
-summarization modes. Its web app is deployed to GitHub Pages and can be opened
-in a mobile browser such as Kiwi.
+summarization modes. Its web app is configured for GitHub Pages and can be
+opened in a mobile browser such as Kiwi after Pages is enabled for the repository.
 
 On first open, enter your Gemini API key from
 [Google AI Studio](https://aistudio.google.com/apikey). The key is held only in
